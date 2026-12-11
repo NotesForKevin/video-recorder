@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daylight Studio — Video Recorder &amp; Drive Uploader</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">Daylight Studio</div>
+      <div class="mode-switch" role="tablist" aria-label="Capture mode">
+        <button id="modeCameraBtn" class="mode-btn is-active" type="button" role="tab" aria-selected="true">
+          Direct Recording
+        </button>
+        <button id="modeUploadBtn" class="mode-btn" type="button" role="tab" aria-selected="false">
+          File Upload
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="studio-shell">
+    <section class="stage-column">
+      <div class="stage-card">
+        <div id="cameraStage" class="viewport-frame">
+          <video id="livePreview" autoplay playsinline muted></video>
+          <video id="playbackPreview" controls playsinline hidden></video>
+
+          <div id="teleprompterOverlay" class="teleprompter-overlay" hidden>
+            <div id="teleprompterTrack" class="teleprompter-track"></div>
+          </div>
+
+          <div id="countdownOverlay" class="countdown-overlay" hidden>
+            <span id="countdownNumber" class="countdown-number">3</span>
+          </div>
+
+          <div id="cameraPlaceholder" class="camera-placeholder">
+            <h3>Camera Preview Ready</h3>
+            <p id="cameraStatusText">Allow camera and microphone access to begin recording.</p>
+            <button id="enableCameraBtn" class="btn btn-primary" type="button">Enable Camera &amp; Mic</button>
+          </div>
+
+          <div class="hud-bar" id="recordingHud" hidden>
+            <div class="rec-indicator" id="recIndicator">
+              <span class="rec-dot" id="recDot" hidden></span>
+              <span id="recStateLabel">Standby</span>
+            </div>
+            <div class="timer-readout" id="timerReadout">00:00 / 02:00</div>
+          </div>
+          <div class="progress-rail" id="progressRail" hidden>
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+
+        <div id="uploadStage" class="upload-dropzone" hidden>
+          <input id="videoFileInput" type="file" accept="video/*" hidden />
+          <input id="nativeCaptureInput" type="file" accept="video/*" capture="environment" hidden />
+          <div class="upload-copy">
+            <h3>Upload a Pre-Recorded Video</h3>
+            <p>Select an MP4, MOV, or WebM file from your device, or launch your native camera app on mobile.</p>
+            <div class="upload-actions">
+              <button id="chooseFileBtn" class="btn btn-primary" type="button">Choose Video File</button>
+              <button id="nativeCameraBtn" class="btn btn-secondary" type="button">Use Device Camera</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-controls" id="cameraControlsBar">
+          <div class="control-group">
+            <button id="flipCameraBtn" class="btn btn-secondary" type="button">Flip Camera</button>
+            <label class="inline-field">
+              <span>Countdown</span>
+              <select id="countdownSelect">
+                <option value="0" >Off</option>
+                <option value="3" selected>3s</option>
+                <option value="5" >5s</option>
+                <option value="10" >10s</option>
+              </select>
+            </label>
+            <label class="inline-field">
+              <span>Max Cap</span>
+              <select id="maxDurationSelect">
+                <option value="30" >0:30</option>
+                <option value="60" >1:00</option>
+                <option value="120" selected>2:00</option>
+                <option value="180" >3:00</option>
+                <option value="300" >5:00</option>
+              </select>
+            </label>
+          </div>
+          <div class="control-group">
+            <button id="recordBtn" class="btn btn-record" type="button" disabled>Start Recording</button>
+            <button id="stopBtn" class="btn btn-dark" type="button" hidden>Stop Recording</button>
+            <button id="retakeBtn" class="btn btn-secondary" type="button" hidden>Retake</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="statusBanner" class="status-banner" hidden></div>
+    </section>
+
+    <aside class="inspector-column">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Teleprompter</h2>
+          <label class="checkbox-inline">
+            <input id="teleprompterToggle" type="checkbox" checked />
+            <span>Show overlay</span>
+          </label>
+        </div>
+        <textarea id="teleprompterScript" rows="6" placeholder="Paste your script here...">Welcome! Take a breath, look directly into the camera lens, and speak at a relaxed, natural pace.
+
+Start by introducing yourself and sharing the title or topic of your recording.
+
+Next, walk through your main points clearly. Keep your framing centered and leave a brief pause before wrapping up.
+
+Thank you for watching—click Stop when you're ready to preview and upload to Google Drive.</textarea>
+        <div class="slider-grid">
+          <label class="range-field">
+            <span>Scroll speed: <strong id="speedValue">28</strong> px/s</span>
+            <input id="teleprompterSpeed" type="range" min="10" max="80" value="28" />
+          </label>
+          <label class="range-field">
+            <span>Text size: <strong id="sizeValue">24</strong> px</span>
+            <input id="teleprompterSize" type="range" min="16" max="40" value="24" />
+          </label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Submission Details</h2>
+          <span id="payloadEstimate" class="mono-meta">No video ready</span>
+        </div>
+        <div class="field-stack">
+          <label class="text-field">
+            <span>Speaker Name (optional)</span>
+            <input id="speakerNameInput" type="text" placeholder="e.g. Jordan Rivera" />
+          </label>
+          <label class="text-field">
+            <span>Video Title (optional)</span>
+            <input id="videoTitleInput" type="text" placeholder="e.g. Q3 Product Walkthrough" />
+          </label>
+          
+          
+        </div>
+        <div class="submit-actions">
+          <button id="submitDriveBtn" class="btn btn-primary btn-full" type="button" disabled>
+            Submit to Google Drive
+          </button>
+          <a id="downloadLocalLink" class="btn btn-secondary btn-full" hidden>
+            Download Local Copy
+          </a>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
